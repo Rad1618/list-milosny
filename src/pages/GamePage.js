@@ -19,6 +19,8 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
 
   const [openSelectNumber, setOpenSelectNumber] = useState(false);
 
+  const [backupState, setBackupState] = useState(null);
+
   useEffect(() => {
     const myId = gameState.seats.findIndex(s => s.id === me.id);
     if (myTurn && myId >= 0 && gameState.turn === myId)
@@ -40,9 +42,20 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
       seats[seat].protected = false;
       const newState = {...gameState, deck: gameState.deck.slice(1), seats: seats, nextRound: false, endRound: false};
       setGameState(newState);
+      setBackupState(newState);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState])
+
+  // used durong emergency backup
+  useEffect(() => {
+    if (myTurn && gameState.turn >= 0 && gameState.seats[gameState.turn].id !== me.id)
+    {
+      setMyTurn(false);
+      setMyTurnPhase("");
+      setShowNextRoundButton(false);
+    }
+  }, [myTurn, gameState, me]);
 
   const cheetsheetCards = useMemo(() => {
     const cards = [];
@@ -427,6 +440,7 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
           const targetName = members.find(m => m.id === seats[newTargets[i]].id)?.clientData?.username ?? seats[newTargets[i]].id;
           events.push({text: `Gracz ${me.username} wybiera Gracza ${targetName}.`, target: "all"});
           events.push({text: `Gracz ${targetName} ma kartę ${seats[newTargets[i]].cards?.[0]}.`, target: me.id});
+          events.push({text: `Twoja karta została podglądnięta.`, target: seats[newTargets[i]].id});
           if (myTurnPhase === "Ksiądz")
             break;
         }
@@ -439,6 +453,8 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
           const targetName1 = members.find(m => m.id === seats[newTargets[0]].id)?.clientData?.username ?? seats[newTargets[0]].id;
           const targetName2 = members.find(m => m.id === seats[newTargets[1]].id)?.clientData?.username ?? seats[newTargets[1]].id;
           events.push({text: `Gracz ${targetName1} i Gracz ${targetName2} wymieniają się kartami.`, target: "all"});
+          events.push({text: `Ty oraz Gracz ${targetName2} wymieniliście się kartami`, target: seats[newTargets[0]].id});
+          events.push({text: `Ty oraz Gracz ${targetName1} wymieniliście się kartami`, target: seats[newTargets[1]].id});
           events.push({text: `Wybierz gracza, którego kartę chcesz podejrzeć.`, target: me.id});
           const bufor = [...seats[newTargets[0]].cards];
           seats[newTargets[0]].cards = [...seats[newTargets[1]].cards];
@@ -460,6 +476,7 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
       {
         const targetName = members.find(m => m.id === seats[newTargets[0]].id)?.clientData?.username ?? seats[newTargets[0]].id;
         events.push({text: `Gracz ${me.username} obstawia Gracza ${targetName}.`, target: "all"});
+        events.push({text: `Zostałeś wybrany przez błazna ${me.username}`, target: seats[newTargets[0]].id});
         seats[newTargets[0]].blazen = true;
       }
 
@@ -592,10 +609,18 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
       newState.deck = deck;
     }
 
-    // setState(newState);
     setMyTurn(false);
-    console.log("Next Round", newState);
     setGameState(newState);
+  }
+
+  function emergencyBackup()
+  {
+    if (!backupState || !window.confirm("Ta akcja cofnie stan gry do początku Twojej ostatniej tury. Używać jedynie w sytuacji kryzysowej. Czy kontynuować?"))
+      return;
+    setGameState({...backupState, version: gameState.version});
+    setMyTurn(true);
+    setMyTurnPhase("discard");
+    setShowNextRoundButton(false);
   }
 
   if (!options.mode.value || !SETS?.[options.mode.value])
@@ -605,7 +630,7 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
     <div className='gameUpperHalf'>
       <div className='gameDeckContainer'>
         <TriangleAlert className='gameForceRefresh'
-          onClick={() => window.confirm("Ta akcja odświerzy stan gry wszystkich graczy. Używać jedynie w sytuacji kryzysowej. Czy kontynuować?") && setGameState(gameState)}
+          onClick={() => emergencyBackup()}
         />
         {gameState.notUsedCards && <div className='gameNotUsedCards'>
             Odrzucone karty:
