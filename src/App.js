@@ -53,32 +53,46 @@ function App() {
     const room = drone.subscribe('observable-room-' + roomN);
 
     room.on('message', message => {
+      console.log("Odebrane", message)
       if (!message?.data)
+      {
+        console.log("Brak pola data");
         return;
+      }
       const data = message.data;
       if (!data?.type || !data?.data)
+      {
+        console.log("Zły typ data");
         return;
+      }
       if (data.type === "message")
       {
+        console.log("data === message");
         const m = {...message, data: data.data}
         setMessages([...messagesRef.current, m]);
       }
       else if (data.type === "game")
       {
+        console.log("data === game state");
         if (data.data === "Reset")
           setGameState(null);
         if ((data.data?.version ?? -1) <= (gameRef.current?.version ?? -2))
+        {
+          console.log("Old version");
           return;
+        }
         // if (me.dev)
           console.log(data.data);
         setGameState(data.data ?? {});
       }
       else if (data.type === "members")
       {
+        console.log("data === members");
         setMembers(data.data);
       }
       else if (data.type === "options")
       {
+        console.log("data === options");
         // if (me?.dev)
           console.log(data.data);
         setOptions(data.data);
@@ -150,6 +164,7 @@ function App() {
     if (newGameState)
       newGameState.version += 1;
     const message = {type: "game", data: newGameState};
+    console.log("Wysłane")
     drone.publish({
       room: "observable-room-" + roomN,
       message
