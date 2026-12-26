@@ -32,7 +32,14 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
       seat = myId;
     }
     if (seat < 0 || myTurn || gameState.turn < 0 || gameState.seats[seat].cards.length >= 2)
+    {
+      if (myTurnPhase === "")
+      {
+        setMyTurn(true);
+        setMyTurnPhase("discard");
+      }
       return;
+    }
     if (gameState.seats[gameState.turn].id === me.id)
     {
       setMyTurn(true);
@@ -623,6 +630,12 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
     setShowNextRoundButton(false);
   }
 
+  function enterGame(oldId, newId)
+  {
+    const newSeats = gameState.seats.map(seat => seat.id === oldId ? {...seat, id: newId} : seat);
+    setGameState({...gameState, seats: newSeats});
+  }
+
   if (!options.mode.value || !SETS?.[options.mode.value])
     return null;
 
@@ -645,15 +658,18 @@ export default function GamePage({gameState, setGameState, options, setOptions, 
       </div>
       <div className='gameUpperHalfSeats'>
         {gameState.seats.map((seat, idx) => <Seat
-          key={seat.id} 
+          key={seat.id}
           seat={seat}
+          me={me}
           members={members}
+          players={gameState.seats.map(s => s.id)}
           hisTurn={gameState.turn === idx}
           canBeTargetted={possibleTargets.includes(idx)}
           isTargetted={targets.includes(idx)}
           onTarget={() => selectTarget(idx)}
           pochlebca={targets.length === 0 && gameState.pochlebca}
           endRound={gameState?.endRound ?? false}
+          enterGame={enterGame}
         />)}
       </div>
     </div>

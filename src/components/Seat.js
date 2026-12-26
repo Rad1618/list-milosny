@@ -3,9 +3,10 @@ import { Fragment } from "react";
 import { getSymbol, CARDS } from "../data/cardsData";
 import { PlayingCards, Skull, Crosshair, Trophy, Shield, MapPin } from "lucide-react";
 
-export default function Seat({seat, members, hisTurn, canBeTargetted, isTargetted, onTarget, pochlebca, endRound})
+export default function Seat({seat, me, members, players, hisTurn, canBeTargetted, isTargetted, onTarget, pochlebca, endRound, enterGame})
 {
-  const player = members.find(m => m.id === seat.id)?.clientData?.username ?? `bot-${seat.id}`;
+  const player = members.find(m => m.id === seat.id)?.clientData?.username ?? null;
+  const inPlay = players.includes(me.id);
 
   function extraValue()
   {
@@ -22,7 +23,10 @@ export default function Seat({seat, members, hisTurn, canBeTargetted, isTargette
   }
 
   return <div className="gameSeat">
-    <h3>{player}{hisTurn && !endRound && <PlayingCards size={26} className="gameIcon"/>}</h3>
+    <h3>{player || 'Gracz opuścił grę'}{hisTurn && !endRound && <PlayingCards size={26} className="gameIcon"/>}</h3>
+    {!player && !inPlay && <button onClick={() => enterGame(seat.id, me.id)}>
+      Dołącz do gry
+    </button>}
     <div key="key" className="gameSeatSymbols">
       <Fragment key="points">
         {seat?.points > 0 && [...Array(seat.points).keys()].map(n => <Trophy key={`key-${n}`} className="gameIcon gold"/>)}
